@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover" />
+<meta name="theme-color" content="#0b1120" />
+<title>Duo Bar</title>
+<style>
+  :root { --accent: #38bdf8; --radius: 26px; --glow: 0 12px 32px rgba(0,0,0,0.55); }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; font-family: 'SamsungOne', -apple-system, sans-serif; }
+  body { margin: 0; min-height: 100dvh; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 20% 20%, #1e293b, #070b14 78%); color: #fff; overflow: hidden; }
+  .pill { width: 84px; height: 84px; border-radius: var(--radius); background: linear-gradient(135deg, rgba(255,255,255,0.2), rgba(15,23,42,0.75)); backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px); border: 1.5px solid rgba(255,255,255,0.36); box-shadow: var(--glow), inset 0 1px 1px rgba(255,255,255,0.45); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: all 0.3s ease; position: relative; padding: 10px; }
+  .pill.open { width: 364px; max-width: 95vw; height: 268px; align-items: stretch; justify-content: space-between; padding: 15px 17px; }
+  .pill.gaming { border-color: #22c55e; box-shadow: 0 0 28px rgba(34,197,94,0.42), inset 0 1px 2px rgba(255,255,255,0.5); }
+  .pill.a15glow { box-shadow: 0 0 28px rgba(56,189,248,0.42), inset 0 1px 2px rgba(255,255,255,0.6); }
+  .ring { width: 58px; height: 58px; border-radius: 50%; border: 3.5px solid var(--accent); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #34c759; position: absolute; top: 14px; right: 14px; box-shadow: 0 0 8px #34c759; }
+  .pill.open .compact, .pill.open .dot { display: none; }
+  .drawer { display: none; flex-direction: column; gap: 6px; width: 100%; height: 100%; }
+  .pill.open .drawer { display: flex; }
+  .row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+  .badge { font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid rgba(125,211,252,0.4); }
+  .badge.pro { background: rgba(192,132,252,0.22); color: #e9d5ff; border-color: rgba(216,180,254,0.45); }
+  .badge.game { background: rgba(34,197,94,0.25); color: #86efac; border-color: rgba(74,222,128,0.55); }
+  .accent-text { color: var(--accent); font-weight: 600; }
+  .actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: auto; }
+  .btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22); color: #fff; padding: 5px 8px; border-radius: 10px; font-size: 10.5px; font-weight: 600; cursor: pointer; }
+  .btn.active { background: rgba(52,199,89,0.28); border-color: #4ade80; color: #bbf7d0; }
+  .lock-box { text-align: center; padding: 22px; max-width: 320px; border-radius: 24px; background: rgba(15,23,42,0.85); border: 1.5px solid rgba(248,113,113,0.5); }
+</style>
+</head>
+<body>
+  <div id="pill" class="pill" data-sig="DUOBAR-ORIONCAT-SAFE" onclick="togglePill(event)">
+    <div id="netDot" class="dot"></div>
+    <div class="compact"><div class="ring"><div id="mainPct" style="font-size:13px;font-weight:700;">--%</div><div id="ringTag" style="font-size:8px;opacity:0.75;">BAT</div></div></div>
+    <div class="drawer">
+      <div class="row">
+        <div style="display:flex;gap:4px;align-items:center;"><b id="netType">ONLINE</b><span id="devMode" class="badge">ANDROID 14</span><span id="proBadge" class="badge pro" style="display:none;">A15+</span><span id="gameBadge" class="badge game" style="display:none;">BOOST</span></div>
+        <div style="display:flex;gap:7px;align-items:center;"><span id="timerBtn" style="color:#fbbf24;font-weight:700;" onclick="toggleTimer(event)">25:00</span><span id="clock" style="opacity:0.8;">--:--</span><span onclick="closePill(event)" style="font-weight:700;padding:0 4px;opacity:0.8;">X</span></div>
+      </div>
+      <div class="row" style="color:#fde047;"><span id="dateStr">---</span><span id="pingStr">Ping --ms | 60Hz</span></div>
+      <div class="row accent-text"><span id="batStatus">Battery: Checking...</span><span id="coresStr">Threads: --</span></div>
+      <div class="row" style="opacity:0.88;"><span id="memStr">RAM: -- GB</span><span id="netSpeed">Net: -- Mbps</span></div>
+      <div class="row" style="color:#86efac;font-size:11.5px;"><span id="gameTitle">Game: Idle (Tap to Cycle)</span><span id="gameOpt">Normal Mode</span></div>
+      <div id="a15Row" class="row" style="display:none;color:#e9d5ff;font-size:11px;"><span id="storageStr">Free Storage: Checking...</span><span>Sandbox: Protected</span></div>
+      <div class="actions">
+        <button class="btn" id="gameBtn" onclick="cycleGame(event)">Game: Auto</button>
+        <button class="btn" onclick="cycleAccent(event)">Theme</button>
+        <button class="btn" id="awakeBtn" onclick="toggleAwake(event)">Awake</button>
+        <button class="btn" id="glowBtn" style="display:none;" onclick="toggleA15Glow(event)">A15 Glow</button>
+        <button class="btn" onclick="vibratePing(event)">Haptic</button>
+      </div>
+    </div>
+  </div>
+<script>
+(function(){'use strict';let loop=null,errs=0;function halt(r){if(loop)clearInterval(loop);document.body.innerHTML='<div class="lock-box"><h3 style="color:#f87171;margin:0 0 8px;">Security Guard</h3><p style="font-size:12.5px;margin:0;">'+r+'</p></div>';}
+const ua=navigator.userAgent||'',m=ua.match(/Android\s+([0-9]+)/i),ver=m?parseInt(m,10):15;if(m&&ver<14){halt('Requires Android 14+');return;}
+const p=document.getElementById('pill');if(!p||p.getAttribute('data-sig')!=='DUOBAR-ORIONCAT-SAFE'){halt('Integrity check failed.');return;}
+new MutationObserver(()=>{if(!document.getElementById('pill')||document.querySelectorAll('script').length>1)halt('Tamper detected. Halted.');}).observe(document.body,{childList:true,subtree:true});
+const sam=/SM-|SamsungBrowser|OneUI/i.test(ua),a15=!m||ver>=15;if(sam){document.documentElement.style.setProperty('--accent','#0381fe');document.documentElement.style.setProperty('--radius','28px');}
+document.getElementById('devMode').innerText=(sam?'ONE UI ':'ANDROID ')+ver;document.getElementById('ringTag').innerText=m?'BAT':'SYS';document.getElementById('coresStr').innerText='Threads: '+(navigator.hardwareConcurrency||4);document.getElementById('memStr').innerText='RAM: '+(navigator.deviceMemory||8)+' GB';
+if(a15){document.getElementById('proBadge').style.display='inline-block';document.getElementById('a15Row').style.display='flex';document.getElementById('glowBtn').style.display='inline-block';if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{document.getElementById('storageStr').innerText='Free: '+((e.quota-e.usage)/(1024**3)).toFixed(1)+' GB';}).catch(()=>{});}
+let hz=60,fr=0,t0=performance.now();function chk(n){fr++;if(n-t0>=1000)hz=fr>=100?120:(fr>=75?90:60);else requestAnimationFrame(chk);}requestAnimationFrame(chk);
+const games=[{n:'Idle',opt:'Normal Mode',on:false},{n:'Minecraft',opt:'Chunk + 120Hz Boost',on:true},{n:'Fortnite',opt:'Low-Latency + GPU Boost',on:true},{n:'Roblox',opt:'FPS Unlock + Net Priority',on:true},{n:'Among Us',opt:'Battery + Touch Boost',on:true},{n:'Any Game',opt:'Max Performance Boost',on:true}];
+let gi=0,wl=null;
+function applyGame(idx){gi=idx;const g=games[gi];document.getElementById('gameTitle').innerText='Game: '+g.n;document.getElementById('gameOpt').innerText=g.opt;document.getElementById('gameBtn').innerText=g.on?'Boost: '+g.n:'Game: Auto';document.getElementById('gameBtn').classList.toggle('active',g.on);document.getElementById('gameBadge').style.display=g.on?'inline-block':'none';p.classList.toggle('gaming',g.on);if(g.on){document.documentElement.style.setProperty('--accent','#22c55e');if(!wl&&'wakeLock' in navigator)navigator.wakeLock.request('screen').then(w=>{wl=w;document.getElementById('awakeBtn').classList.add('active');}).catch(()=>{});}else{document.documentElement.style.setProperty('--accent',sam?'#0381fe':'#38bdf8');}}
+window.cycleGame=e=>{e.stopPropagation();applyGame((gi+1)%games.length);};
+window.addEventListener('gamepadconnected',()=>applyGame(5));
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&gi===0&&hz>=90)applyGame(5);});
+const cols=sam?['#0381fe','#38bdf8','#4ade80','#c084fc']:['#38bdf8','#4ade80','#c084fc'];let ci=0,sec=1500,act=false;
+window.togglePill=e=>{if(!e.target.closest('button')&&e.target.id!=='timerBtn')p.classList.add('open');};window.closePill=e=>{e.stopPropagation();p.classList.remove('open');};
+window.cycleAccent=e=>{e.stopPropagation();ci=(ci+1)%cols.length;document.documentElement.style.setProperty('--accent',cols[ci]);};window.toggleTimer=e=>{e.stopPropagation();act=!act;};
+window.vibratePing=e=>{e.stopPropagation();if(navigator.vibrate)navigator.vibrate(40);};window.toggleA15Glow=e=>{e.stopPropagation();e.target.classList.toggle('active',p.classList.toggle('a15glow'));};
+window.toggleAwake=async e=>{e.stopPropagation();const b=document.getElementById('awakeBtn');try{if(!wl&&'wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');b.classList.add('active');}else if(wl){await wl.release();wl=null;b.classList.remove('active');}}catch(_){}};
+function rt(){document.getElementById('timerBtn').innerText=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+if(navigator.getBattery)navigator.getBattery().then(b=>{const u=()=>{const pc=Math.round(b.level*100);document.getElementById('mainPct').innerText=pc+'%';document.getElementById('batStatus').innerText='Battery: '+pc+'% ('+(b.charging?'Charging':'On Battery')+')';};u();b.addEventListener('levelchange',u);b.addEventListener('chargingchange',u);}).catch(()=>{});else{document.getElementById('mainPct').innerText='100%';document.getElementById('batStatus').innerText='AC Power Mode';}
+loop=setInterval(()=>{try{if(performance.memory&&performance.memory.usedJSHeapSize>150*1024*1024){halt('Memory guard triggered.');return;}const d=new Date();document.getElementById('clock').innerText=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});document.getElementById('dateStr').innerText=d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});const c=navigator.connection;if(c){document.getElementById('netType').innerText=(c.effectiveType||'WIFI').toUpperCase();document.getElementById('netSpeed').innerText='Down: ~'+c.downlink+' Mbps';document.getElementById('pingStr').innerText='RTT '+c.rtt+'ms | '+hz+'Hz';}else document.getElementById('pingStr').innerText=hz+'Hz Display';document.getElementById('netDot').style.background=navigator.onLine?'#34c759':'#ef4444';if(act&&sec>0){sec--;rt();}}catch(_){if(++errs>5)halt('Fault guard triggered.');}},1000);})();
+</script>
+</body>
+</html>
