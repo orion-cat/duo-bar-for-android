@@ -1,0 +1,32 @@
+name: Build Signed duo_bar.apk (Android 14+)
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Build & Sign duo_bar.apk
+        run: |
+          mkdir -p www && cp index.html www/
+          npm init -y && npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "Duo Bar" "com.orioncat.duobar" --web-dir www && npx cap add android
+          sed -i 's/minSdkVersion = .*/minSdkVersion = 34/' android/variables.gradle
+          sed -i 's/targetSdkVersion = .*/targetSdkVersion = 35/' android/variables.gradle
+          sed -i 's/minifyEnabled false/minifyEnabled true/' android/app/build.gradle
+          cd android && chmod +x gradlew && ./gradlew assembleRelease
+          keytool -genkeypair -v -keystore release.keystore -alias duobar -keyalg RSA -keysize 2048 -validity 10000 -storepass "DuoBarSafeKey2026" -keypass "DuoBarSafeKey2026" -dname "CN=DuoBar, OU=OrionCat, O=OrionCat, L=Bangkok, S=BKK, C=TH"
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)
+          $BT/zipalign -v 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/aligned.apk
+          $BT/apksigner sign --ks release.keystore --ks-pass pass:DuoBarSafeKey2026 --key-pass pass:DuoBarSafeKey2026 --v2-signing-enabled true --v3-signing-enabled true --out app/build/outputs/apk/release/duo_bar.apk app/build/outputs/apk/release/aligned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: duo_bar
+          path: android/app/build/outputs/apk/release/duo_bar.apk
